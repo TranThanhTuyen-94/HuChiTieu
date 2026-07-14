@@ -1,0 +1,20 @@
+{
+  "short_name": "Hũ Chi Tiêu",
+  "name": "Hũ Chi Tiêu - Quản lý chi tiêu cá nhân",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "index.html",
+  "background_color": "#F5F6FA",
+  "theme_color": "#4F46E5",
+  "display": "standalone"
+}

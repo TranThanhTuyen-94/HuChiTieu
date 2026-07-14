@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Hũ Chi Tiêu</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4F46E5">
+<link rel="apple-touch-icon" href="logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hũ Chi Tiêu">
+
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="brand">
+    <img src="logo.png" alt="logo" onerror="this.style.display='none'">
+    <h1>🍯 Hũ Chi Tiêu</h1>
+  </div>
+
+  <!-- HEADER: chọn tháng + tổng quan -->
+  <div class="header-card">
+    <div class="month-picker-row">
+      <input type="month" id="monthInput">
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-item luong" onclick="openEditLuong()" style="cursor:pointer;">
+        <div class="lbl">Lương tháng</div>
+        <div class="val" id="chipLuong">-</div>
+      </div>
+      <div class="summary-item chi">
+        <div class="lbl">Tổng chi</div>
+        <div class="val" id="chipChi">-</div>
+      </div>
+      <div class="summary-item con">
+        <div class="lbl">Hiện còn</div>
+        <div class="val" id="chipCon">-</div>
+      </div>
+    </div>
+
+    <div class="compare-row" id="compareRow"></div>
+
+    <button class="chart-btn" id="chartToggleBtn" onclick="toggleChart()">📈 Xem biểu đồ chi tiêu 3 tháng gần nhất</button>
+
+    <div class="chart-inline" id="chartInline" style="display:none;">
+      <canvas id="chartCanvas" height="200"></canvas>
+      <div class="chart-legend">
+        <span><span class="dot" style="background:#EF4444"></span>Tổng chi</span>
+        <span><span class="dot" style="background:#10B981"></span>Hiện còn</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thêm khoản mới -->
+  <button class="add-cat-btn" onclick="openAddCategory()">+ Thêm khoản chi tiêu</button>
+
+  <!-- Danh sách khoản chi tiêu -->
+  <div class="cat-list" id="catList"></div>
+
+</div>
+
+<!-- ===================== OVERLAYS ===================== -->
+
+<!-- Tạo tháng mới -->
+<div class="overlay" id="createMonthOverlay">
+  <div class="sheet">
+    <h3 id="createMonthTitle">Tháng này chưa có dữ liệu</h3>
+    <p class="hint" id="createMonthHint">Nhập lương tháng này, sau đó chọn cách khởi tạo dự kiến:</p>
+    <div class="field">
+      <label>Lương tháng này (đ)</label>
+      <input type="number" id="createMonthLuong" inputmode="numeric" placeholder="VD: 22000000">
+    </div>
+    <button class="btn-main" id="copyMonthBtn" onclick="submitCreateMonth('copy')">Copy dự kiến từ tháng trước</button>
+    <button class="btn-main" id="manualMonthBtn" style="background:#fff; color:var(--primary); border:1.5px solid var(--primary); margin-top:8px;" onclick="submitCreateMonth('manual')">Nhập tay từ đầu</button>
+  </div>
+</div>
+
+<!-- Sửa lương -->
+<div class="overlay" id="luongOverlay">
+  <div class="sheet">
+    <h3>Cập nhật lương tháng</h3>
+    <div class="field">
+      <label>Số tiền lương (đ)</label>
+      <input type="number" id="luongInput" inputmode="numeric">
+    </div>
+    <button class="btn-main" onclick="submitLuong()">Lưu</button>
+    <button class="btn-cancel" onclick="closeOverlay('luongOverlay')">Huỷ</button>
+  </div>
+</div>
+
+<!-- Thêm khoản chi tiêu mới -->
+<div class="overlay" id="addCatOverlay">
+  <div class="sheet">
+    <h3>Thêm khoản chi tiêu</h3>
+    <div class="field">
+      <label>Tên khoản</label>
+      <input type="text" id="newCatName" placeholder="VD: sinh nhật bạn">
+    </div>
+    <div class="field">
+      <label>Dự kiến ban đầu (đ) — có thể để 0</label>
+      <input type="number" id="newCatAmount" inputmode="numeric" value="0">
+    </div>
+    <div class="field">
+      <label>Nguồn tiền dự kiến</label>
+      <div class="source-toggle">
+        <button id="srcLuongBtn2" class="active" onclick="setNewCatSource('LuongChinh')">Lương chính</button>
+        <button id="srcNgoaiBtn2" onclick="setNewCatSource('TienNgoai')">Tiền ngoài</button>
+      </div>
+    </div>
+    <button class="btn-main" onclick="submitAddCategory()">Thêm</button>
+    <button class="btn-cancel" onclick="closeOverlay('addCatOverlay')">Huỷ</button>
+  </div>
+</div>
+
+<!-- Thêm dự kiến (phân bổ) -->
+<div class="overlay" id="allocateOverlay">
+  <div class="sheet">
+    <h3 id="allocateTitle">Thêm dự kiến</h3>
+    <div class="field">
+      <label>Số tiền (đ)</label>
+      <input type="number" id="allocateAmount" inputmode="numeric" placeholder="VD: 200000">
+    </div>
+    <div class="field">
+      <label>Trừ từ đâu?</label>
+      <div class="source-toggle">
+        <button id="srcLuongBtn" class="active" onclick="setAllocateSource('LuongChinh')">Lương chính</button>
+        <button id="srcNgoaiBtn" onclick="setAllocateSource('TienNgoai')">Tiền ngoài</button>
+      </div>
+    </div>
+    <button class="btn-main" onclick="submitAllocate()">Lưu</button>
+    <button class="btn-cancel" onclick="closeOverlay('allocateOverlay')">Huỷ</button>
+  </div>
+</div>
+
+<!-- Ghi nhận đã chi -->
+<div class="overlay" id="spendOverlay">
+  <div class="sheet">
+    <h3 id="spendTitle">Đã chi</h3>
+    <div class="field">
+      <label>Số tiền (đ)</label>
+      <input type="number" id="spendAmount" inputmode="numeric" placeholder="VD: 60000">
+    </div>
+    <div class="field">
+      <label>Ghi chú (không bắt buộc)</label>
+      <input type="text" id="spendNote" placeholder="VD: ăn trưa">
+    </div>
+    <button class="btn-main" onclick="submitSpend()">Lưu</button>
+    <button class="btn-cancel" onclick="closeOverlay('spendOverlay')">Huỷ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
